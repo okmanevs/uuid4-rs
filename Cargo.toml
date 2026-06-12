@@ -1,0 +1,17 @@
+[package]
+name = "uuid4-rs"
+version = "0.1.0"
+edition = "2021"
+authors = ["Paige B."]
+license = "MIT"
+description = "Dependency-free UUID v4 generator and validator"
+
+[lib]
+name = "uuid4_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "uuid4"
+path = "src/main.rs"
+
+[dependencies]
