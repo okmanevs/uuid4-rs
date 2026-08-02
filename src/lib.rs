@@ -95,3 +95,67 @@ pub fn format(bytes: &[u8; 16], upper: bool) -> String {
     }
     output
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE: &str = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
+
+    #[test]
+    fn parses_and_formats_known_value() {
+        let bytes = parse(SAMPLE).expect("parse sample");
+        assert_eq!(format(&bytes, false), SAMPLE);
+    }
+
+    #[test]
+    fn parses_uppercase_input() {
+        let bytes = parse("F47AC10B-58CC-4372-A567-0E02B2C3D479").expect("parse uppercase");
+        assert_eq!(format(&bytes, true), "F47AC10B-58CC-4372-A567-0E02B2C3D479");
+    }
+
+    #[test]
+    fn rejects_bad_length() {
+        assert_eq!(parse("f47ac10b"), Err(UuidError::BadLength));
+    }
+
+    #[test]
+    fn rejects_bad_hyphen() {
+        assert_eq!(
+            parse("f47ac10b_58cc-4372-a567-0e02b2c3d479"),
+            Err(UuidError::BadHyphen)
+        );
+    }
+
+    #[test]
+    fn rejects_bad_hex() {
+        assert_eq!(
+            parse("f47ac10b-58cc-4372-a56z-0e02b2c3d479"),
+            Err(UuidError::BadHex)
+        );
+    }
+
+    #[test]
+    fn validates_version_and_variant() {
+        assert!(validate(SAMPLE).is_ok());
+        assert_eq!(
+            validate("f47ac10b-58cc-3372-a567-0e02b2c3d479"),
+            Err(UuidError::BadVersion)
+        );
+        assert_eq!(
+            validate("f47ac10b-58cc-4372-7567-0e02b2c3d479"),
+            Err(UuidError::BadVariant)
+        );
+    }
+
+    #[test]
+    fn generated_values_are_version_four() {
+        for _ in 0..32 {
+            let bytes = generate_v4();
+            assert_eq!(bytes[6] >> 4, 4);
+            assert_eq!(bytes[8] & 0b1100_0000, 0b1000_0000);
+            let text = format(&bytes, false);
+            assert_eq!(parse(&text).expect("generated value parses"), bytes);
+        }
+    }
+}
